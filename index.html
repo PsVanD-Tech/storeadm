@@ -343,16 +343,45 @@
         let currentUser = null;
 
         function handleCredentialResponse(response) {
-            // Simulasikan verifikasi token dengan backend
-            // Dalam implementasi nyata, Anda akan mengirim token ke backend untuk verifikasi
-            const profile = JSON.parse(atob(response.credential.split('.')[1]));
-            
-            currentUser = {
-                name: profile.name,
-                email: profile.email,
-                picture: profile.picture,
-                isAdmin: profile.email === 'admin@example.com' // Contoh: hanya email tertentu yang jadi admin
-            };
+        const profile = JSON.parse(atob(response.credential.split('.')[1]));
+        
+        currentUser = {
+            name: profile.name,
+            email: profile.email,
+            picture: profile.picture,
+            isAdmin: profile.email === 'admin@example.com' // Contoh: hanya email tertentu yang jadi admin
+        };
+        
+        updateAuthUI();
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        
+        // Redirect setelah login
+        redirectAfterLogin();
+    }
+
+    function redirectAfterLogin() {
+        if (currentUser) {
+            if (currentUser.isAdmin) {
+                // Redirect ke admin panel jika admin
+                window.location.href = "#admin";
+                document.getElementById('adminPanel').classList.remove('hidden');
+                document.getElementById('storeFront').classList.add('hidden');
+            } else {
+                // Redirect ke halaman utama jika user biasa
+                window.location.href = "#";
+                document.getElementById('adminPanel').classList.add('hidden');
+                document.getElementById('storeFront').classList.remove('hidden');
+            }
+        }
+    }
+
+    // Panggil fungsi redirect saat halaman dimuat untuk menangani refresh
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedUser = localStorage.getItem('currentUser');
+        if (savedUser) {
+            currentUser = JSON.parse(savedUser);
+            redirectAfterLogin();
+        }
             
             updateAuthUI();
             
