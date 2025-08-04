@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toko Online - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-blue-600">Toko Online</h1>
+            <div id="authButtons">
+                <button id="signInButton" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md hidden">
+                    <i class="fab fa-google mr-2"></i>Login dengan Google
+                </button>
+                <div id="userInfo" class="hidden flex items-center">
+                    <img id="userAvatar" class="w-8 h-8 rounded-full mr-2" alt="User Avatar">
+                    <span id="userName" class="mr-4"></span>
+                    <button id="signOutButton" class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-1 rounded-md">
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Admin Panel -->
+        <div id="adminPanel" class="hidden mb-10 bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">Admin Panel</h2>
+            
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-3">Tambah Produk Baru</h3>
+                <form id="addProductForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 mb-1">Nama Produk</label>
+                        <input type="text" id="productName" required class="w-full px-3 py-2 border rounded-md">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">Harga (Rp)</label>
+                        <input type="number" id="productPrice" required class="w-full px-3 py-2 border rounded-md">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-gray-700 mb-1">Deskripsi</label>
+                        <textarea id="productDescription" class="w-full px-3 py-2 border rounded-md"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-1">URL Gambar</label>
+                        <input type="text" id="productImage" class="w-full px-3 py-2 border rounded-md">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md">
+                            Tambah Produk
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div>
+                <h3 class="text-lg font-semibold mb-3">Kelola Produk</h3>
+                <div id="productsList" class="overflow-x-auto">
+                    <!-- Daftar produk akan ditampilkan di sini -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Store Front -->
+        <div id="storeFront">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Produk Kami</h2>
+                <div id="adminNotice" class="hidden bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-3">
+                    <p><i class="fas fa-exclamation-circle mr-2"></i>Anda login sebagai admin. Klik <a href="#" id="adminPanelLink" class="font-semibold text-blue-600">di sini</a> untuk mengelola produk.</p>
+                </div>
+            </div>
+            
+            <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <!-- Produk akan ditampilkan di sini -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2023 Toko Online. Hak cipta dilindungi.</p>
+            <p class="mt-2 text-gray-400 text-sm">Siap untuk di-deploy ke Vercel</p>
+        </div>
+    </footer>
+
+    <!-- Modal untuk Edit Produk -->
+    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="bg-white rounded-lg w-full max-w-md mx-4 p-6">
+                <h3 class="text-xl font-bold mb-4">Edit Produk</h3>
+                <form id="editProductForm">
+                    <input type="hidden" id="editId">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 mb-1">Nama Produk</label>
+                        <input type="text" id="editName" required class="w-full px-3 py-2 border rounded-md">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 mb-1">Harga (Rp)</label>
+                        <input type="number" id="editPrice" required class="w-full px-3 py-2 border rounded-md">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 mb-1">Deskripsi</label>
+                        <textarea id="editDescription" class="w-full px-3 py-2 border rounded-md"></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 mb-1">URL Gambar</label>
+                        <input type="text" id="editImage" class="w-full px-3 py-2 border rounded-md">
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button type="button" id="cancelEdit" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md">
+                            Batal
+                        </button>
+                        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data produk (disimulasikan database)
+        let products = JSON.parse(localStorage.getItem('products')) || [
+            {
+                id: '1',
+                name: 'Laptop Gaming',
+                price: 15000000,
+                description: 'Laptop gaming dengan performa tinggi',
+                image: 'https://images.unsplash.com/photo-1593642702821-c8da6771f0c6?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                id: '2',
+                name: 'Smartphone Flagship',
+                price: 12000000,
+                description: 'Smartphone dengan kamera terbaik',
+                image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                id: '3',
+                name: 'Headphone Wireless',
+                price: 2500000,
+                description: 'Headphone dengan noise cancellation',
+                image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
+            }
+        ];
+
+        // Simpan produk ke localStorage
+        function saveProducts() {
+            localStorage.setItem('products', JSON.stringify(products));
+        }
+
+        // Render produk ke halaman depan
+        function renderProducts() {
+            const productsGrid = document.getElementById('productsGrid');
+            productsGrid.innerHTML = '';
+            
+            products.forEach(product => {
+                const productCard = document.createElement('div');
+                productCard.className = 'bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow';
+                productCard.innerHTML = `
+                    <div class="h-48 overflow-hidden">
+                        <img src="${product.image || 'https://via.placeholder.com/300'}" alt="${product.name}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg mb-1">${product.name}</h3>
+                        <p class="text-blue-600 font-bold mb-2">Rp ${product.price.toLocaleString('id-ID')}</p>
+                        <p class="text-gray-600 text-sm mb-3">${product.description || 'Tidak ada deskripsi'}</p>
+                    </div>
+                `;
+                productsGrid.appendChild(productCard);
+            });
+        }
+
+        // Render daftar produk di admin panel
+        function renderAdminProducts() {
+            const productsList = document.getElementById('productsList');
+            productsList.innerHTML = '';
+            
+            if (products.length === 0) {
+                productsList.innerHTML = '<p class="text-gray-500">Belum ada produk</p>';
+                return;
+            }
+            
+            const table = document.createElement('table');
+            table.className = 'min-w-full bg-white border';
+            table.innerHTML = `
+                <thead>
+                    <tr>
+                        <th class="py-2 px-4 border-b text-left">Produk</th>
+                        <th class="py-2 px-4 border-b text-left">Harga</th>
+                        <th class="py-2 px-4 border-b text-left">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${products.map(product => `
+                        <tr>
+                            <td class="py-3 px-4 border-b">
+                                <div class="flex items-center">
+                                    <img src="${product.image || 'https://via.placeholder.com/50'}" alt="${product.name}" class="w-10 h-10 object-cover rounded mr-3">
+                                    ${product.name}
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 border-b">Rp ${product.price.toLocaleString('id-ID')}</td>
+                            <td class="py-3 px-4 border-b">
+                                <button class="edit-btn mr-2 text-blue-500 hover:text-blue-700" data-id="${product.id}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="delete-btn text-red-500 hover:text-red-700" data-id="${product.id}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            `;
+            
+            productsList.appendChild(table);
+            
+            // Tambahkan event listener untuk tombol edit dan hapus
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.getAttribute('data-id');
+                    openEditModal(id);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.getAttribute('data-id');
+                    deleteProduct(id);
+                });
+            });
+        }
+
+        // Tambah produk baru
+        function addProduct(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('productName').value;
+            const price = parseFloat(document.getElementById('productPrice').value);
+            const description = document.getElementById('productDescription').value;
+            const image = document.getElementById('productImage').value;
+            
+            if (!name || !price) {
+                alert('Nama dan harga produk harus diisi!');
+                return;
+            }
+            
+            const newProduct = {
+                id: Date.now().toString(),
+                name,
+                price,
+                description,
+                image
+            };
+            
+            products.push(newProduct);
+            saveProducts();
+            renderProducts();
+            renderAdminProducts();
+            
+            // Reset form
+            document.getElementById('addProductForm').reset();
+            
+            alert('Produk berhasil ditambahkan!');
+        }
+
+        // Buka modal edit produk
+        function openEditModal(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            
+            document.getElementById('editId').value = product.id;
+            document.getElementById('editName').value = product.name;
+            document.getElementById('editPrice').value = product.price;
+            document.getElementById('editDescription').value = product.description || '';
+            document.getElementById('editImage').value = product.image || '';
+            
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        // Tutup modal edit
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        // Update produk
+        function updateProduct(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('editId').value;
+            const name = document.getElementById('editName').value;
+            const price = parseFloat(document.getElementById('editPrice').value);
+            const description = document.getElementById('editDescription').value;
+            const image = document.getElementById('editImage').value;
+            
+            if (!name || !price) {
+                alert('Nama dan harga produk harus diisi!');
+                return;
+            }
+            
+            const index = products.findIndex(p => p.id === id);
+            if (index !== -1) {
+                products[index] = {
+                    ...products[index],
+                    name,
+                    price,
+                    description,
+                    image
+                };
+                
+                saveProducts();
+                renderProducts();
+                renderAdminProducts();
+                closeEditModal();
+                
+                alert('Produk berhasil diperbarui!');
+            }
+        }
+
+        // Hapus produk
+        function deleteProduct(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus produk ini?')) {
+                products = products.filter(p => p.id !== id);
+                saveProducts();
+                renderProducts();
+                renderAdminProducts();
+                
+                alert('Produk berhasil dihapus!');
+            }
+        }
+
+        // Autentikasi Google
+        let currentUser = null;
+
+        function handleCredentialResponse(response) {
+            // Simulasikan verifikasi token dengan backend
+            // Dalam implementasi nyata, Anda akan mengirim token ke backend untuk verifikasi
+            const profile = JSON.parse(atob(response.credential.split('.')[1]));
+            
+            currentUser = {
+                name: profile.name,
+                email: profile.email,
+                picture: profile.picture,
+                isAdmin: profile.email === 'admin@example.com' // Contoh: hanya email tertentu yang jadi admin
+            };
+            
+            updateAuthUI();
+            
+            // Simpan user ke localStorage
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        }
+
+        function signOut() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateAuthUI();
+            
+            // Logika logout dari Google
+            google.accounts.id.disableAutoSelect();
+            google.accounts.id.prompt();
+        }
+
+        function updateAuthUI() {
+            const signInButton = document.getElementById('signInButton');
+            const userInfo = document.getElementById('userInfo');
+            const userAvatar = document.getElementById('userAvatar');
+            const userName = document.getElementById('userName');
+            const adminPanel = document.getElementById('adminPanel');
+            const adminNotice = document.getElementById('adminNotice');
+            
+            if (currentUser) {
+                signInButton.classList.add('hidden');
+                userInfo.classList.remove('hidden');
+                
+                userAvatar.src = currentUser.picture;
+                userName.textContent = currentUser.name;
+                
+                // Tampilkan admin panel jika user adalah admin
+                if (currentUser.isAdmin) {
+                    adminPanel.classList.remove('hidden');
+                    adminNotice.classList.add('hidden');
+                } else {
+                    adminPanel.classList.add('hidden');
+                    adminNotice.classList.add('hidden');
+                }
+            } else {
+                signInButton.classList.remove('hidden');
+                userInfo.classList.add('hidden');
+                adminPanel.classList.add('hidden');
+                adminNotice.classList.add('hidden');
+            }
+        }
+
+        // Initialize Google Sign-In
+        function initGoogleSignIn() {
+            google.accounts.id.initialize({
+                client_id: "YOUR_GOOGLE_CLIENT_ID", // Ganti dengan Client ID Anda
+                callback: handleCredentialResponse,
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+            
+            google.accounts.id.renderButton(
+                document.getElementById("signInButton"),
+                { theme: "outline", size: "large", width: "250" }
+            );
+            
+            google.accounts.id.prompt();
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Cek apakah ada user yang sudah login
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+            }
+            
+            // Render produk
+            renderProducts();
+            if (currentUser && currentUser.isAdmin) {
+                renderAdminProducts();
+            }
+            
+            // Update UI autentikasi
+            updateAuthUI();
+            
+            // Setup form handlers
+            document.getElementById('addProductForm').addEventListener('submit', addProduct);
+            document.getElementById('editProductForm').addEventListener('submit', updateProduct);
+            document.getElementById('cancelEdit').addEventListener('click', closeEditModal);
+            document.getElementById('signOutButton').addEventListener('click', signOut);
+            document.getElementById('adminPanelLink').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('adminPanel').classList.remove('hidden');
+                document.getElementById('adminNotice').classList.add('hidden');
+            });
+            
+            // Initialize Google Sign-In
+            initGoogleSignIn();
+        });
+    </script>
+</body>
+</html>
